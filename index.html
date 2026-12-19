@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hachtava (הכתבה) — English Dictation &amp; Spelling Practice</title>
+  <meta
+    name="description"
+    content="Stateless English-Hebrew dictation (הכתבה) practice app. Listen to spoken English words, write them down, and reveal both the spelling and Hebrew translation—shared via a single link."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232347be'/%3E%3Cpath d='M11 9.5v13l11-6.5-11-6.5z' fill='%23fff'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a id="brand-link" href="./" class="brand" aria-label="Hachtava home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M4.2 3v10L12.8 8 4.2 3z" />
+          </svg>
+        </span>
+        <span class="brand-name">Hachtava</span>
+        <span class="brand-he" dir="rtl" lang="he">הכתבה</span>
+      </a>
+
+      <div class="header-actions">
+        <button id="header-action-btn" type="button" class="btn btn-sm hidden">
+          Create / Edit list
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div id="alert-banner" class="alert-banner hidden" role="alert">
+        <span id="alert-text"></span>
+      </div>
+
+      <!-- ===================== PRACTICE VIEW ===================== -->
+      <section id="practice-view" class="surface-card hidden" aria-labelledby="practice-title">
+        <div class="practice-hero">
+          <div class="practice-heading">
+            <h1 id="practice-title" class="practice-title">English Dictation Practice</h1>
+            <p id="practice-subtitle" class="practice-subtitle">
+              Listen, write it down, then reveal to check
+            </p>
+          </div>
+
+          <div class="progress-block" aria-live="polite">
+            <span id="progress-label" class="progress-label">0 / 0 checked</span>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="practice-toolbar">
+          <div class="toolbar-group">
+            <button id="shuffle-btn" type="button" class="btn btn-sm">Shuffle</button>
+            <button id="toggle-all-btn" type="button" class="btn btn-sm">Reveal all</button>
+          </div>
+
+          <div class="toolbar-group">
+            <button
+              id="audio-settings-btn"
+              type="button"
+              class="btn btn-sm"
+              aria-expanded="false"
+              aria-controls="audio-settings-panel"
+            >
+              Audio settings
+            </button>
+          </div>
+        </div>
+
+        <div id="audio-settings-panel" class="audio-settings-panel hidden">
+          <div class="setting-item">
+            <span class="setting-label">Accent</span>
+            <div class="segmented" role="group" aria-label="Pronunciation accent">
+              <button type="button" class="segmented-btn is-active" data-accent="us" aria-pressed="true">US</button>
+              <button type="button" class="segmented-btn" data-accent="uk" aria-pressed="false">UK</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label">Audio</span>
+            <div class="segmented" role="group" aria-label="Audio engine">
+              <button type="button" class="segmented-btn is-active" data-engine="auto" aria-pressed="true">Human + TTS</button>
+              <button type="button" class="segmented-btn" data-engine="tts" aria-pressed="false">Web Speech</button>
+            </div>
+          </div>
+
+          <label class="setting-item">
+            <span class="setting-label">TTS Voice</span>
+            <select id="voice-select" class="select-control" aria-label="Web Speech voice">
+              <option value="">Auto (best English voice)</option>
+            </select>
+          </label>
+        </div>
+
+        <ol id="word-list" class="word-list" aria-label="Dictation word list"></ol>
+
+        <div class="practice-footer">
+          <span id="audio-status-text" class="audio-status-note">
+            Human audio (Wiktionary) with automatic Web Speech fallback
+          </span>
+          <button id="edit-list-btn" type="button" class="btn btn-sm btn-ghost">
+            Edit / New list
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== LIST BUILDER VIEW ===================== -->
+      <section id="builder-view" class="surface-card builder-card" aria-labelledby="builder-title">
+        <div class="builder-intro">
+          <h2 id="builder-title" class="builder-title">Create a Dictation Link</h2>
+          <p class="builder-desc">
+            Enter English words or phrases with their Hebrew translations. Everything is encoded
+            directly into the link—no account or database needed.
+          </p>
+        </div>
+
+        <div class="field-group">
+          <label for="builder-title-input" class="field-label">Test title (optional)</label>
+          <input
+            id="builder-title-input"
+            type="text"
+            class="text-input"
+            placeholder="e.g. Unit 4 Spelling Test — Grade 5"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <div class="mode-tabs" role="tablist" aria-label="Word input mode">
+              <button
+                id="tab-bulk-btn"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="bulk-panel"
+                class="mode-tab is-active"
+              >
+                Quick paste
+              </button>
+              <button
+                id="tab-rows-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="rows-panel"
+                class="mode-tab"
+              >
+                Row by row
+              </button>
+            </div>
+
+            <button id="load-sample-btn" type="button" class="btn btn-sm btn-ghost">
+              Load sample list
+            </button>
+          </div>
+
+          <div id="bulk-panel" role="tabpanel" aria-labelledby="tab-bulk-btn">
+            <label for="bulk-textarea" class="sr-only">Paste English and Hebrew word pairs</label>
+            <textarea
+              id="bulk-textarea"
+              class="text-area"
+              placeholder="One item per line, e.g.:&#10;beautiful - יפה&#10;because - בגלל&#10;look forward to - לצפות ל&#10;&#10;You can also paste two columns straight from Google Sheets or Excel."
+            ></textarea>
+            <p class="field-hint">
+              Accepts <code>word - תרגום</code>, <code>word = תרגום</code>, comma, tab-separated tables, or English-only lines.
+            </p>
+          </div>
+
+          <div id="rows-panel" class="hidden" role="tabpanel" aria-labelledby="tab-rows-btn">
+            <div id="editor-rows" class="editor-rows"></div>
+            <button id="add-row-btn" type="button" class="btn btn-sm">
+              + Add word
+            </button>
+          </div>
+        </div>
+
+        <div class="share-panel">
+          <div class="share-panel-header">
+            <span class="share-panel-title">Shareable practice link</span>
+            <span id="share-meta" class="share-meta">0 words</span>
+          </div>
+
+          <label for="share-url-input" class="sr-only">Generated practice URL</label>
+          <input
+            id="share-url-input"
+            type="text"
+            class="share-url-preview"
+            readonly
+            placeholder="Add at least one English word above to generate your shareable link..."
+          />
+
+          <div class="share-actions">
+            <button id="copy-link-btn" type="button" class="btn btn-primary" disabled>
+              Copy practice link
+            </button>
+            <a
+              id="whatsapp-share-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-whatsapp hidden"
+            >
+              Share on WhatsApp
+            </a>
+            <button id="start-practice-btn" type="button" class="btn" disabled>
+              Open practice view
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
