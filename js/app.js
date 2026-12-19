@@ -111,18 +111,40 @@ function clearAlert() {
   el.alertBanner.classList.add('hidden');
 }
 
-function getEncodedTokenFromLocation() {
+function getPayloadFromLocation() {
   const params = new URLSearchParams(window.location.search);
-  const fromQuery = params.get('d');
-  if (fromQuery) return fromQuery;
-
-  const hash = window.location.hash.replace(/^#/, '');
-  if (hash) {
-    const hashParams = new URLSearchParams(hash);
-    const fromHash = hashParams.get('d');
-    if (fromHash) return fromHash;
-    if (hash.startsWith('z.') || hash.startsWith('u.')) return hash;
+  const queryPayload = params.get('d') ?? params.get('json');
+  const queryTitle = (params.get('title') ?? params.get('t') ?? '').trim();
+  if (queryPayload) {
+    return { payload: queryPayload, fallbackTitle: queryTitle };
   }
+
+  const rawHash = window.location.hash.replace(/^#/, '');
+  if (rawHash) {
+    const hashParams = new URLSearchParams(rawHash);
+    const hashPayload = hashParams.get('d') ?? hashParams.get('json');
+    const hashTitle = (hashParams.get('title') ?? hashParams.get('t') ?? queryTitle).trim();
+    if (hashPayload) {
+      return { payload: hashPayload, fallbackTitle: hashTitle };
+    }
+
+    let decodedHash = rawHash;
+    try {
+      decodedHash = decodeURIComponent(rawHash);
+    } catch {
+      // Keep rawHash if it contains non-URI-encoded percent sequences.
+    }
+    const trimmedHash = decodedHash.trim();
+    if (
+      trimmedHash.startsWith('{') ||
+      trimmedHash.startsWith('[') ||
+      trimmedHash.startsWith('z.') ||
+      trimmedHash.startsWith('u.')
+    ) {
+      return { payload: trimmedHash, fallbackTitle: queryTitle };
+    }
+  }
+
   return null;
 }
 
@@ -662,15 +684,18 @@ el.startPracticeBtn.addEventListener('click', async () => {
 
 async function initFromUrl() {
   clearAlert();
-  const token = getEncodedTokenFromLocation();
-  if (!token) {
+  const found = getPayloadFromLocation();
+  if (!found) {
     populateBuilder({ title: '', words: [] });
     switchView('builder');
     return;
   }
 
   try {
-    const decoded = await decodeWordList(token);
+    const decoded = await decodeWordList(found.payload);
+    if (!decoded.title && found.fallbackTitle) {
+      decoded.title = found.fallbackTitle;
+    }
     loadPracticeList(decoded);
   } catch (err) {
     showAlert(`Could not load the word list from this link (${err.message}). You can create a new list below.`);

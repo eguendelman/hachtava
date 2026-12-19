@@ -1,12 +1,15 @@
 /**
  * Stateless URL codec and word-list parser for Hachtava (הכתבה).
  *
- * Payload format (JSON):
- *   { v: 1, t?: string, w: Array<[english: string, hebrew: string]> }
- *
- * Encoded token formats:
- *   - "z.<base64url>" : deflate-raw compressed UTF-8 JSON
- *   - "u.<base64url>" : raw UTF-8 JSON (used when smaller or CompressionStream unavailable)
+ * Supported payload inputs for decodeWordList():
+ *   1. Regular JSON string (object or array):
+ *      - { "title": "Unit 4", "words": [{ "en": "apple", "he": "תפוח" }] }
+ *      - { "v": 1, "t": "Unit 4", "w": [["apple", "תפוח"]] }
+ *      - [{ "en": "apple", "he": "תפוח" }]  or  [["apple", "תפוח"]]  or  ["apple"]
+ *   2. Encoded token formats:
+ *      - "z.<base64url>" : deflate-raw compressed UTF-8 JSON
+ *      - "u.<base64url>" : raw UTF-8 JSON (base64url)
+ *      - "<base64|base64url>" : unprefixed base64-encoded UTF-8 JSON
  */
 
 const textEncoder = new TextEncoder();
@@ -21,7 +24,7 @@ export function bytesToBase64Url(bytes) {
 }
 
 export function base64UrlToBytes(str) {
-  const normalized = str.replace(/-/g, '+').replace(/_/g, '/');
+  const normalized = str.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
   const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
   const binary = atob(normalized + pad);
   const bytes = new Uint8Array(binary.length);
@@ -51,6 +54,60 @@ async function pipeBytes(bytes, stream) {
     offset += chunk.length;
   }
   return result;
+}
+
+function normalizeWordEntry(entry) {
+  if (typeof entry === 'string') {
+    const en = entry.trim();
+    return en ? { en, he: '' } : null;
+  }
+  if (Array.isArray(entry)) {
+    const en = typeof entry[0] === 'string' ? entry[0].trim() : '';
+    const he = typeof entry[1] === 'string' ? entry[1].trim() : '';
+    return en ? { en, he } : null;
+  }
+  if (entry && typeof entry === 'object') {
+    const enRaw = entry.en ?? entry.english ?? entry.word ?? '';
+    const heRaw = entry.he ?? entry.hebrew ?? entry.translation ?? '';
+    const en = typeof enRaw === 'string' ? enRaw.trim() : '';
+    const he = typeof heRaw === 'string' ? heRaw.trim() : '';
+    return en ? { en, he } : null;
+  }
+  return null;
+}
+
+export function normalizeWordListPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Invalid word list payload.');
+  }
+
+  let title = '';
+  let rawEntries = null;
+
+  if (Array.isArray(parsed)) {
+    rawEntries = parsed;
+  } else {
+    const rawTitle = parsed.title ?? parsed.t ?? '';
+    if (typeof rawTitle === 'string') {
+      title = rawTitle.trim();
+    }
+    if (Array.isArray(parsed.words)) {
+      rawEntries = parsed.words;
+    } else if (Array.isArray(parsed.w)) {
+      rawEntries = parsed.w;
+    }
+  }
+
+  if (!Array.isArray(rawEntries)) {
+    throw new Error('Invalid word list payload: expected a "words" array or top-level array.');
+  }
+
+  const words = rawEntries.map(normalizeWordEntry).filter(Boolean);
+  if (words.length === 0) {
+    throw new Error('The shared link contains no words.');
+  }
+
+  return { title, words };
 }
 
 export async function encodeWordList({ title = '', words = [] }) {
@@ -88,7 +145,9 @@ export async function decodeWordList(token) {
   const trimmed = token.trim();
   let jsonText;
 
-  if (trimmed.startsWith('z.')) {
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    jsonText = trimmed;
+  } else if (trimmed.startsWith('z.')) {
     if (typeof DecompressionStream !== 'function') {
       throw new Error('This browser cannot decompress the link. Please try a newer browser.');
     }
@@ -99,29 +158,24 @@ export async function decodeWordList(token) {
     const rawBytes = base64UrlToBytes(trimmed.slice(2));
     jsonText = textDecoder.decode(rawBytes);
   } else {
-    throw new Error('Unrecognized list format in link.');
+    // Fallback: try decoding as unprefixed base64 / base64url UTF-8 JSON.
+    let decodedBytes;
+    try {
+      decodedBytes = base64UrlToBytes(trimmed);
+    } catch {
+      throw new Error('Unrecognized list format in link.');
+    }
+    jsonText = textDecoder.decode(decodedBytes);
   }
 
-  const parsed = JSON.parse(jsonText);
-  if (!parsed || !Array.isArray(parsed.w)) {
-    throw new Error('Invalid word list payload.');
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Invalid JSON in link payload.');
   }
 
-  const words = parsed.w
-    .filter((entry) => Array.isArray(entry) && typeof entry[0] === 'string' && entry[0].trim().length > 0)
-    .map((entry) => ({
-      en: entry[0].trim(),
-      he: typeof entry[1] === 'string' ? entry[1].trim() : ''
-    }));
-
-  if (words.length === 0) {
-    throw new Error('The shared link contains no words.');
-  }
-
-  return {
-    title: typeof parsed.t === 'string' ? parsed.t.trim() : '',
-    words
-  };
+  return normalizeWordListPayload(parsed);
 }
 
 const HAS_HEBREW = /[\u0590-\u05FF]/;

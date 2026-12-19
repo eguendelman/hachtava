@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  bytesToBase64Url,
   decodeWordList,
   encodeWordList,
   formatWordListText,
@@ -44,9 +45,94 @@ test('compresses larger 30-word list cleanly into a short URL token', async () =
   assert.deepEqual(decoded.words[29], words[29]);
 });
 
+test('decodes regular JSON object payloads (human-friendly and compact keys)', async () => {
+  const friendlyJson = JSON.stringify({
+    title: 'Unit 5',
+    words: [
+      { en: 'beautiful', he: 'יפה' },
+      { english: 'because', hebrew: 'בגלל' },
+      { word: 'look forward to', translation: 'לצפות ל' },
+      ['tomorrow', 'מחר'],
+      'different'
+    ]
+  });
+
+  const decodedFriendly = await decodeWordList(friendlyJson);
+  assert.deepEqual(decodedFriendly, {
+    title: 'Unit 5',
+    words: [
+      { en: 'beautiful', he: 'יפה' },
+      { en: 'because', he: 'בגלל' },
+      { en: 'look forward to', he: 'לצפות ל' },
+      { en: 'tomorrow', he: 'מחר' },
+      { en: 'different', he: '' }
+    ]
+  });
+
+  const compactJson = JSON.stringify({
+    v: 1,
+    t: 'Compact Test',
+    w: [['friend', 'חבר']]
+  });
+  const decodedCompact = await decodeWordList(compactJson);
+  assert.deepEqual(decodedCompact, {
+    title: 'Compact Test',
+    words: [{ en: 'friend', he: 'חבר' }]
+  });
+});
+
+test('decodes shorthand top-level JSON arrays (objects, tuples, or strings)', async () => {
+  const objArr = await decodeWordList(JSON.stringify([{ en: 'apple', he: 'תפוח' }]));
+  assert.deepEqual(objArr, { title: '', words: [{ en: 'apple', he: 'תפוח' }] });
+
+  const tupleArr = await decodeWordList(JSON.stringify([['apple', 'תפוח'], ['book', 'ספר']]));
+  assert.deepEqual(tupleArr, {
+    title: '',
+    words: [
+      { en: 'apple', he: 'תפוח' },
+      { en: 'book', he: 'ספר' }
+    ]
+  });
+
+  const strArr = await decodeWordList(JSON.stringify(['apple', 'book']));
+  assert.deepEqual(strArr, {
+    title: '',
+    words: [
+      { en: 'apple', he: '' },
+      { en: 'book', he: '' }
+    ]
+  });
+});
+
+test('decodes unprefixed base64 and base64url JSON payloads', async () => {
+  const json = JSON.stringify({
+    title: 'Base64 Test',
+    words: [{ en: 'beautiful', he: 'יפה' }]
+  });
+  const utf8Bytes = new TextEncoder().encode(json);
+
+  // Standard base64 (with padding)
+  const stdBase64 = Buffer.from(utf8Bytes).toString('base64');
+  const fromStd = await decodeWordList(stdBase64);
+  assert.deepEqual(fromStd, {
+    title: 'Base64 Test',
+    words: [{ en: 'beautiful', he: 'יפה' }]
+  });
+
+  // Unprefixed base64url
+  const rawBase64Url = bytesToBase64Url(utf8Bytes);
+  const fromUrl = await decodeWordList(rawBase64Url);
+  assert.deepEqual(fromUrl, {
+    title: 'Base64 Test',
+    words: [{ en: 'beautiful', he: 'יפה' }]
+  });
+});
+
 test('rejects malformed or empty tokens clearly', async () => {
   await assert.rejects(() => decodeWordList(''), /Missing list data/);
   await assert.rejects(() => decodeWordList('x.invalid'), /Unrecognized list format/);
+  await assert.rejects(() => decodeWordList('{not valid json}'), /Invalid JSON/);
+  await assert.rejects(() => decodeWordList(JSON.stringify({ title: 'Empty', words: [] })), /no words/);
   await assert.rejects(() => decodeWordList('u.not-valid-base64!!!'));
 });
 
