@@ -740,10 +740,19 @@ a:focus-visible {
   letter-spacing: -0.025em;
 }
 
-.builder-desc {
+.builder-steps {
   margin: 0;
+  padding-left: 1.25rem;
   color: var(--ink-secondary);
   font-size: 0.94rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.builder-steps li::marker {
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .field-group {
