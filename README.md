@@ -2,7 +2,7 @@
 
 A lightweight, completely stateless web app for practicing English spelling & Hebrew translation dictation tests (*הכתבה*).
 
-**Live app:** https://eguendelman.github.io/hachtava/
+**Live app:** https://hachtava.eg42.net/
 
 ## How it works
 
@@ -90,7 +90,7 @@ Or as tuples / strings:
 **Example regular JSON URL:**
 
 ```text
-https://eguendelman.github.io/hachtava/?json=%7B%22title%22%3A%22Unit%204%22%2C%22words%22%3A%5B%7B%22en%22%3A%22beautiful%22%2C%22he%22%3A%22%D7%99%D7%A4%D7%94%22%7D%2C%7B%22en%22%3A%22friend%22%2C%22he%22%3A%22%D7%97%D7%91%D7%A8%22%7D%5D%7D
+https://hachtava.eg42.net/?json=%7B%22title%22%3A%22Unit%204%22%2C%22words%22%3A%5B%7B%22en%22%3A%22beautiful%22%2C%22he%22%3A%22%D7%99%D7%A4%D7%94%22%7D%2C%7B%22en%22%3A%22friend%22%2C%22he%22%3A%22%D7%97%D7%91%D7%A8%22%7D%5D%7D
 ```
 
 **Generating a regular JSON URL in JavaScript:**
@@ -103,7 +103,7 @@ const payload = {
     { en: 'look forward to', he: 'לצפות ל' }
   ]
 };
-const url = `https://eguendelman.github.io/hachtava/?json=${encodeURIComponent(JSON.stringify(payload))}`;
+const url = `https://hachtava.eg42.net/?json=${encodeURIComponent(JSON.stringify(payload))}`;
 ```
 
 ### 2. Base64 & Compressed Encoded Payloads
@@ -121,7 +121,7 @@ To keep shared links short and prevent the student from casually reading the wor
 ```bash
 PAYLOAD='{"title":"Unit 4","words":[["beautiful","יפה"],["friend","חבר"]]}'
 B64=$(printf '%s' "$PAYLOAD" | base64 -w0 | tr '+/' '-_' | tr -d '=')
-echo "https://eguendelman.github.io/hachtava/?d=$B64"
+echo "https://hachtava.eg42.net/?d=$B64"
 ```
 
 ---
