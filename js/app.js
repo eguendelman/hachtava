@@ -148,7 +148,16 @@ function getPayloadFromLocation() {
   return null;
 }
 
+const CANONICAL_BASE_URL = 'https://hachtava.eg42.net/';
+
 function buildShareUrl(token) {
+  const url = new URL(CANONICAL_BASE_URL);
+  url.search = token ? `?d=${encodeURIComponent(token)}` : '';
+  url.hash = '';
+  return url.toString();
+}
+
+function buildLocalUrl(token) {
   const url = new URL(window.location.href);
   url.search = token ? `?d=${encodeURIComponent(token)}` : '';
   url.hash = '';
@@ -677,7 +686,7 @@ el.startPracticeBtn.addEventListener('click', async () => {
     title: state.builder.title,
     words: validWords
   });
-  const nextUrl = buildShareUrl(token);
+  const nextUrl = buildLocalUrl(token);
   window.history.pushState({ d: token }, '', nextUrl);
   loadPracticeList({ title: state.builder.title, words: validWords });
 });
