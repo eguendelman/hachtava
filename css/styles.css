@@ -150,13 +150,18 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  background: var(--primary);
-  color: var(--primary-ink);
   box-shadow: var(--shadow-sm);
   align-self: center;
+  overflow: hidden;
+}
+
+.brand-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-name {

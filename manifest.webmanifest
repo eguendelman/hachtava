@@ -1,0 +1,26 @@
+{
+  "name": "Hachtava (הכתבה)",
+  "short_name": "Hachtava",
+  "description": "English-Hebrew dictation (הכתבה) spelling practice with spoken pronunciation.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#2347be",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
